@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Quick Note Taker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-color: #f7f9fc;
+      --sidebar-bg: #ffffff;
+      --text-color: #1e293b;
+      --text-muted: #64748b;
+      --border-color: #e2e8f0;
+      --active-item: #f1f5f9;
+      --editor-bg: #ffffff;
+      --accent-color: #3b82f6;
+      --accent-hover: #2563eb;
+      --badge-bg: #f1f5f9;
+      --badge-text: #475569;
+      --danger-color: #ef4444;
+      --success-color: #10b981;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+      --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -1px rgba(0,0,0,0.03);
+      --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.08), 0 4px 6px -2px rgba(0,0,0,0.04);
+    }
+
+    body.dark-mode {
+      --bg-color: #0b0f19;
+      --sidebar-bg: #111827;
+      --text-color: #f3f4f6;
+      --text-muted: #9ca3af;
+      --border-color: #1f2937;
+      --active-item: #1f2937;
+      --editor-bg: #0f172a;
+      --accent-color: #3b82f6;
+      --accent-hover: #60a5fa;
+      --badge-bg: #1f2937;
+      --badge-text: #9ca3af;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,0.3);
+      --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.3);
+      --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.4);
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+      transition: background-color 0.3s, color 0.3s;
+    }
+
+    #app-container {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    #sidebar {
+      width: 290px;
+      background-color: var(--sidebar-bg);
+      border-right: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-sm);
+      z-index: 10;
+      transition: background-color 0.3s, border-color 0.3s;
+    }
+
+    .sidebar-header {
+      padding: 20px 15px 15px 15px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .app-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 15px;
+    }
+
+    .brand-logo {
+      font-size: 20px;
+    }
+
+    .brand-name {
+      font-family: 'Outfit', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, var(--accent-color), #8b5cf6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .sidebar-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border-color);
+      background: var(--sidebar-bg);
+      padding: 0 10px;
+    }
+
+    .sidebar-tabs button {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--text-muted);
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      transition: all 0.2s;
+    }
+
+    .sidebar-tabs button.active {
+      border-bottom: 2px solid var(--accent-color);
+      font-weight: bold;
+      color: var(--accent-color);
+    }
+
+    #search-bar {
+      width: 100%;
+      padding: 10px 12px;
+      box-sizing: border-box;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      background: var(--bg-color);
+      color: var(--text-color);
+      outline: none;
+      font-size: 13px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    #search-bar:focus {
+      border-color: var(--accent-color);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    }
+
+    #note-list {
+      flex: 1;
+      overflow-y: auto;
+      list-style: none;
+      padding: 10px;
+      margin: 0;
+    }
+
+    .note-item {
+      padding: 12px;
+      margin-bottom: 6px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .note-item:hover {
+      background-color: var(--active-item);
+    }
+
+    .note-item.active {
+      background-color: var(--active-item);
+      border-color: var(--border-color);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .note-item .note-title-text {
+      font-family: 'Outfit', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      width: 85%;
+    }
+
+    .note-item .note-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .note-item .pin-badge {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      font-size: 12px;
+    }
+
+    .category-badge {
+      display: inline-block;
+      padding: 2px 6px;
+      font-size: 10px;
+      font-weight: 600;
+      border-radius: 4px;
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .note-item .delete-btn {
+      position: absolute;
+      bottom: 10px;
+      right: 12px;
+      border: none;
+      background: var(--danger-color);
+      color: white;
+      padding: 3px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 10px;
+      font-weight: bold;
+      display: none;
+      transition: opacity 0.2s;
+    }
+
+    .note-item:hover .delete-btn {
+      display: block;
+    }
+
+    #editor-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--editor-bg);
+      position: relative;
+      transition: background-color 0.3s;
+    }
+
+    .toolbar {
+      padding: 12px 20px;
+      background-color: var(--sidebar-bg);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+      box-shadow: var(--shadow-sm);
+      z-index: 5;
+    }
+
+    button {
+      padding: 8px 14px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    button:hover {
+      background-color: var(--active-item);
+      border-color: var(--text-muted);
+      transform: translateY(-0.5px);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    button#new-note-btn {
+      background-color: var(--accent-color);
+      color: white;
+      border-color: var(--accent-color);
+      justify-content: center;
+    }
+
+    button#new-note-btn:hover {
+      background-color: var(--accent-hover);
+      border-color: var(--accent-hover);
+      box-shadow: 0 4px 10px rgba(59, 130, 246, 0.25);
+    }
+
+    .meta-input-group {
+      padding: 15px 20px;
+      display: flex;
+      gap: 15px;
+      background: var(--sidebar-bg);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .meta-input-group input[type="text"] {
+      padding: 10px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .meta-input-group input[type="text"]:focus {
+      border-color: var(--accent-color);
+    }
+
+    #note-title-input {
+      flex: 2;
+      font-family: 'Outfit', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    #note-category-input {
+      flex: 1;
+      font-size: 13px;
+    }
+
+    #editor-textarea, #preview-container {
+      flex: 1;
+      padding: 25px;
+      border: none;
+      resize: none;
+      outline: none;
+      font-family: inherit;
+      background-color: var(--editor-bg);
+      color: var(--text-color);
+      box-sizing: border-box;
+      line-height: 1.7;
+      transition: background-color 0.3s, color 0.3s;
+    }
+
+    #preview-container {
+      overflow-y: auto;
+      display: none;
+    }
+
+    #preview-container h1 { font-family: 'Outfit', sans-serif; font-size: 2em; margin-bottom: 0.5em; border-bottom: 1px solid var(--border-color); padding-bottom: 0.3em; }
+    #preview-container h2 { font-family: 'Outfit', sans-serif; font-size: 1.5em; margin-bottom: 0.5em; border-bottom: 1px solid var(--border-color); padding-bottom: 0.3em; }
+    #preview-container h3 { font-family: 'Outfit', sans-serif; font-size: 1.25em; }
+    #preview-container code { font-family: monospace; background: var(--active-item); padding: 2px 5px; border-radius: 4px; font-size: 0.9em; }
+    #preview-container pre { background: var(--active-item); padding: 15px; border-radius: 8px; overflow-x: auto; border: 1px solid var(--border-color); }
+    #preview-container img { max-width: 100%; border-radius: 8px; box-shadow: var(--shadow-md); margin: 15px 0; }
+    #preview-container .checklist-item { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+    #preview-container .checklist-item input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; border-radius: 4px; accent-color: var(--accent-color); }
+    #preview-container a { color: var(--accent-color); text-decoration: none; font-weight: 500; }
+    #preview-container a:hover { text-decoration: underline; }
+
+    #trash-banner {
+      display: none;
+      background: #fef2f2;
+      color: var(--danger-color);
+      padding: 12px 20px;
+      border-bottom: 1px solid #fee2e2;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    body.dark-mode #trash-banner {
+      background: #2c1a1a;
+      color: #fca5a5;
+      border-bottom: 1px solid #451a1a;
+    }
+
+    #trash-banner button {
+      padding: 6px 12px;
+      font-size: 11px;
+    }
+
+    .status-bar {
+      padding: 8px 20px;
+      background-color: var(--sidebar-bg);
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    /* Scrollbars styling */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-color);
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--text-muted);
+    }
+
+    /* Focus Mode Styles */
+    body.focus-mode-active #sidebar,
+    body.focus-mode-active .toolbar,
+    body.focus-mode-active .meta-input-group,
+    body.focus-mode-active .status-bar {
+      display: none !important;
+    }
+    body.focus-mode-active #app-container {
+      height: 100vh;
+      justify-content: center;
+      background-color: var(--editor-bg);
+    }
+    body.focus-mode-active #editor-panel {
+      max-width: 800px;
+      margin: 0 auto;
+      width: 100%;
+      height: 100%;
+    }
+    body.focus-mode-active #editor-textarea,
+    body.focus-mode-active #preview-container {
+      padding: 50px 25px;
+      font-size: 18px !important;
+      line-height: 1.8;
+    }
+
+    #exit-focus-btn {
+      display: none;
+      position: fixed;
+      top: 25px;
+      right: 25px;
+      z-index: 9999;
+      background: rgba(15, 23, 42, 0.8);
+      color: white;
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 12px;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      box-shadow: var(--shadow-lg);
+    }
+    body.focus-mode-active #exit-focus-btn {
+      display: block;
+    }
+    #exit-focus-btn:hover {
+      background: rgba(15, 23, 42, 0.95);
+      transform: scale(1.02);
+    }
+
+    /* Premium Overlay Modal */
+    #password-modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(15, 23, 42, 0.6);
+      z-index: 10000;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(6px);
+      animation: fadeIn 0.2s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-box {
+      background: var(--sidebar-bg);
+      color: var(--text-color);
+      padding: 28px;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      width: 330px;
+      box-shadow: var(--shadow-lg);
+      transform: translateY(10px);
+      animation: slideUp 0.25s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    }
+
+    @keyframes slideUp {
+      to { transform: translateY(0); }
+    }
+
+    .modal-box h3 {
+      font-family: 'Outfit', sans-serif;
+      margin-top: 0;
+      margin-bottom: 8px;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .modal-box p {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 0;
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+
+    .modal-box input[type="password"] {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 12px;
+      margin-bottom: 20px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-color);
+      color: var(--text-color);
+      outline: none;
+      font-size: 14px;
+      transition: border-color 0.2s;
+    }
+
+    .modal-box input[type="password"]:focus {
+      border-color: var(--accent-color);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .modal-actions button {
+      padding: 8px 16px;
+    }
+
+    /* Lock Screen inside Editor */
+    #lock-screen {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--editor-bg);
+      padding: 40px;
+      text-align: center;
+      animation: fadeIn 0.3s ease-out;
+    }
+
+    .lock-icon {
+      font-size: 52px;
+      margin-bottom: 20px;
+      filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));
+    }
+
+    #lock-screen h3 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      margin-top: 0;
+      margin-bottom: 8px;
+    }
+
+    #lock-screen p {
+      font-size: 13px;
+      color: var(--text-muted);
+      max-width: 320px;
+      margin-top: 0;
+      margin-bottom: 25px;
+      line-height: 1.5;
+    }
+
+    .lock-input-group {
+      display: flex;
+      gap: 10px;
+      max-width: 360px;
+      width: 100%;
+    }
+
+    .lock-input-group input[type="password"] {
+      flex: 1;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-color);
+      color: var(--text-color);
+      outline: none;
+      font-size: 14px;
+      transition: border-color 0.2s;
+    }
+
+    .lock-input-group input[type="password"]:focus {
+      border-color: var(--accent-color);
+    }
+
+    .lock-input-group button {
+      background: var(--accent-color);
+      color: white;
+      border-color: var(--accent-color);
+      padding: 12px 20px;
+    }
+
+    .lock-input-group button:hover {
+      background: var(--accent-hover);
+    }
+
+    #decrypt-error {
+      color: var(--danger-color);
+      font-size: 12px;
+      font-weight: 600;
+      margin-top: 12px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <button id="exit-focus-btn">🧘 Exit Focus Mode</button>
+
+  <div id="password-modal">
+    <div class="modal-box">
+      <h3 id="modal-title">Lock Note</h3>
+      <p id="modal-instruction">Enter a secure password to encrypt this note's content.</p>
+      <input type="password" id="modal-password-input" placeholder="Password...">
+      <div class="modal-actions">
+        <button id="modal-cancel-btn">Cancel</button>
+        <button id="modal-submit-btn" style="background: var(--accent-color); color: white; border-color: var(--accent-color);">Encrypt</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="app-container">
+    <div id="sidebar">
+      <div class="sidebar-header">
+        <div class="app-brand">
+          <span class="brand-logo">📝</span>
+          <span class="brand-name">QuickNotes</span>
+        </div>
+        <button id="new-note-btn" style="width: 100%; margin-bottom: 12px;">+ New Note</button>
+        <input type="text" id="search-bar" placeholder="Search notes content or titles...">
+      </div>
+      <div class="sidebar-tabs">
+        <button id="tab-active" class="active">Notes</button>
+        <button id="tab-trash">Trash (<span id="trash-count">0</span>)</button>
+      </div>
+      <ul id="note-list"></ul>
+    </div>
+
+    <div id="editor-panel">
+      <div class="toolbar">
+        <button id="save-btn">📁 Save</button>
+        <button id="save-as-btn">💾 Save As...</button>
+        <button id="open-file-btn">📂 Open External</button>
+        <button id="pin-btn">📌 Pin/Unpin</button>
+        <button id="lock-btn">🔒 Lock Note</button>
+        <button id="font-dec-btn">A-</button>
+        <button id="font-inc-btn">A+</button>
+        <button id="dark-mode-toggle">🌓 Theme</button>
+        <button id="preview-toggle-btn">👁️ Preview</button>
+        <button id="speak-btn">🔊 Speak</button>
+        <button id="focus-mode-btn">🧘 Focus</button>
+        <button id="export-pdf-btn">🖨️ PDF</button>
+        <button id="export-html-btn">🌐 HTML</button>
+      </div>
+
+      <div id="trash-banner">
+        <span>⚠️ This note is in the Trash. Restoring it will make it editable again.</span>
+        <div>
+          <button id="restore-note-btn" style="background: var(--success-color); color: white; border: none;">Restore Note</button>
+          <button id="purge-note-btn" style="background: var(--danger-color); color: white; border: none; margin-left: 5px;">Delete Permanently</button>
+        </div>
+      </div>
+
+      <div id="lock-screen">
+        <div class="lock-icon">🔒</div>
+        <h3>This note is encrypted</h3>
+        <p>Enter the password to decrypt and view this note's content.</p>
+        <div class="lock-input-group">
+          <input type="password" id="decrypt-password-input" placeholder="Password...">
+          <button id="decrypt-submit-btn">Decrypt</button>
+        </div>
+        <div id="decrypt-error">Incorrect password. Please try again.</div>
+      </div>
+
+      <div class="meta-input-group">
+        <input type="text" id="note-title-input" placeholder="Note Title...">
+        <input type="text" id="note-category-input" placeholder="Category (e.g. Work, Ideas)...">
+      </div>
+
+      <textarea id="editor-textarea" placeholder="Start typing your thoughts here..."></textarea>
+      <div id="preview-container"></div>
+
+      <div class="status-bar">
+        <span id="save-status">No changes - already saved</span>
+        <span id="word-count">Words: 0 | Characters: 0</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
